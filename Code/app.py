@@ -9,17 +9,18 @@ from PIL import Image
 import logging
 
 # --- Flask Setup ---
-app = Flask(__name__, template_folder='templates')
-app.secret_key = 'your_secret_key'
-UPLOAD_FOLDER = 'static/uploads'
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+
+app = Flask(__name__, template_folder=os.path.join(BASE_DIR, 'templates'))
+app.secret_key = os.environ.get('SECRET_KEY', 'dev-only-change-me')
+UPLOAD_FOLDER = os.path.join(BASE_DIR, 'static', 'uploads')
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 
-if not os.path.exists(UPLOAD_FOLDER):
-    os.makedirs(UPLOAD_FOLDER)
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 # --- Database Setup ---
 def get_db_connection():
-    conn = sqlite3.connect('users.db')
+    conn = sqlite3.connect(os.path.join(BASE_DIR, 'users.db'))
     conn.row_factory = sqlite3.Row
     return conn
 
@@ -53,8 +54,10 @@ class SimpleCNN(torch.nn.Module):
 
 num_classes = 8
 model = SimpleCNN(num_classes=num_classes)
-model.load_state_dict(torch.load("new_model_testing.pkl", map_location=torch.device('cpu')))
+MODEL_PATH = os.path.join(BASE_DIR, "new_model_testing.pkl")
+model.load_state_dict(torch.load(MODEL_PATH, map_location=torch.device('cpu')))
 model.eval()
+torch.set_num_threads(1)
 
 # --- Image Transform ---
 transform = transforms.Compose([
@@ -224,13 +227,11 @@ def portfolio_details():
 
 @app.route('/predict_blood_group')
 def predict_blood_group():
-    if 'user_id' not in session:
-        flash('Please log in to access this page.', 'error')
-        return redirect(url_for('login'))
     return render_template('login2.html')
 
 # --- Logging Setup ---
-logging.basicConfig(level=logging.DEBUG)
+logging.basicConfig(level=logging.INFO)
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    port = int(os.environ.get('PORT', 7860))
+    app.run(host='0.0.0.0', port=port, debug=False)

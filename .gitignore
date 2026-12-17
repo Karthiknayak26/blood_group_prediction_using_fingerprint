@@ -1,0 +1,10 @@
+users.db
+*.db
+__pycache__/
+*.pyc
+venv/
+.env
+dataset_blood_group/
+Code/dataset_blood_group/
+Code/static/uploads/*
+blood-group-render-deploy-ec0adc94.md
